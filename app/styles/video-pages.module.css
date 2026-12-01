@@ -1,0 +1,171 @@
+.uploadForm {
+  display: grid;
+  grid-template-columns: minmax(12rem, 0.8fr) minmax(18rem, 1.6fr) auto;
+  align-items: end;
+  gap: 1rem;
+}
+
+.field {
+  display: grid;
+  min-width: 0;
+  gap: 0.4rem;
+}
+
+.fieldLabel {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.textInput,
+.fileInput {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.5rem;
+  border: 1px solid #8a8a8a;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+}
+
+.textInput:focus-visible,
+.fileInput:focus-visible {
+  outline: 2px solid #005bd3;
+  outline-offset: 2px;
+}
+
+.fileInput {
+  padding: 0.35rem;
+}
+
+.successMessage,
+.errorMessage {
+  margin: 1rem 0 0;
+}
+
+.successMessage {
+  color: #008060;
+}
+
+.errorMessage {
+  color: #b42318;
+}
+
+.videoList,
+.productList {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.videoCard {
+  display: grid;
+  grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.videoThumbnail,
+.thumbnailPlaceholder {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 0.5rem;
+  object-fit: cover;
+}
+
+.thumbnailPlaceholder {
+  background: #f1f2f3;
+}
+
+.videoDetails {
+  display: grid;
+  min-width: 0;
+  gap: 0.9rem;
+}
+
+.videoHeading,
+.videoActions,
+.productActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.videoTitle {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+}
+
+.deleteForm {
+  justify-self: start;
+}
+
+.searchForm {
+  display: grid;
+  grid-template-columns: minmax(14rem, 1fr) auto;
+  align-items: end;
+  gap: 0.75rem;
+  max-width: 42rem;
+  margin-bottom: 1.25rem;
+}
+
+.productRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+}
+
+.productInfo {
+  display: grid;
+  min-width: 0;
+  gap: 0.25rem;
+}
+
+.productHandle {
+  overflow-wrap: anywhere;
+  color: #616161;
+  font-size: 0.875rem;
+}
+
+.productForm {
+  margin: 0;
+}
+
+.emptyState {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  padding-block: 2rem;
+  text-align: center;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  padding-top: 1rem;
+}
+
+@media (max-width: 48rem) {
+  .uploadForm,
+  .searchForm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .videoCard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .videoThumbnail,
+  .thumbnailPlaceholder {
+    max-height: 14rem;
+  }
+
+  .productRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

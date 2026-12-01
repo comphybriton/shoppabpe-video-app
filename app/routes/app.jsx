@@ -4,7 +4,10 @@ import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { authenticate } from "../shopify.server";
 
 export const loader = async ({ request }) => {
+
+  console.log("Loader called for /app route" + request.url);
   await authenticate.admin(request);
+  console.log("Authentication successful for /app route" + request.url);
 
   // eslint-disable-next-line no-undef
   return { apiKey: process.env.SHOPIFY_API_KEY || "" };
