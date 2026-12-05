@@ -1,0 +1,80 @@
+.shoppable-videos__track {
+  display: grid;
+  grid-auto-columns: min(72vw, 13rem);
+  grid-auto-flow: column;
+  gap: 0.75rem;
+  overflow-x: auto;
+  padding: 0.25rem 0 1rem;
+  scroll-snap-type: x mandatory;
+}
+
+.shoppable-videos__card {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.shoppable-videos__card video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  background: #000;
+  object-fit: cover;
+}
+
+.shoppable-videos__card h3 {
+  margin: 0.75rem 0 0;
+}
+
+.shoppable-videos__tag {
+  position: absolute;
+  right: 0.65rem;
+  bottom: 0.65rem;
+  left: 0.65rem;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.45rem 0.5rem 0.45rem 0.8rem;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: #111;
+  text-decoration: none;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 20%);
+}
+
+.shoppable-videos__tag:focus-visible {
+  outline: 3px solid #111;
+  outline-offset: 3px;
+}
+
+.shoppable-videos__tag-title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shoppable-videos__tag-action {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.15rem;
+  padding: 0 0.7rem;
+  border-radius: 0.5rem;
+  background: #111;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.shoppable-videos__tag:hover .shoppable-videos__tag-action {
+  background: #333;
+}

@@ -1,0 +1,32 @@
+<div
+  class="shoppable-videos"
+  data-shoppable-videos
+  data-feed-url="/apps/shoppable-videos"
+  data-empty-text="{{ 'blocks.shoppable_videos.empty' | t | escape }}"
+  data-error-text="{{ 'blocks.shoppable_videos.error' | t | escape }}"
+  data-shop-now-text="{{ 'blocks.shoppable_videos.shop_now' | t | escape }}"
+  {{ block.shopify_attributes }}
+>
+  <h2>{{ block.settings.heading | escape }}</h2>
+  <p data-status role="status" aria-live="polite">
+    {{ 'blocks.shoppable_videos.loading' | t }}
+  </p>
+  <div class="shoppable-videos__track" data-video-list></div>
+</div>
+
+{% schema %}
+{
+  "name": "Shoppable videos",
+  "target": "content",
+  "javascript": "shoppable-videos.js",
+  "stylesheet": "shoppable-videos.css",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Shop the videos"
+    }
+  ]
+}
+{% endschema %}

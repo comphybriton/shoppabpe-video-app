@@ -1,0 +1,18 @@
+{
+  "blocks": {
+    "shoppable_videos": {
+      "loading": "Loading shoppable videos...",
+      "empty": "No videos are available yet.",
+      "error": "Videos could not be loaded. Please try again.",
+      "shop_now": "Shop now"
+    }
+  },
+  "ratings": {
+    "stars": {
+      "label": "Ratings"
+    },
+    "home": {
+      "recommendationText": "Recommended Product!"
+    }
+  }
+}
