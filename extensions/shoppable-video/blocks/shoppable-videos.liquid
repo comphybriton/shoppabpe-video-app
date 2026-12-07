@@ -1,12 +1,33 @@
 <div
-  class="shoppable-videos"
+  class="shoppable-videos{% if product %} shoppable-videos--floating{% endif %}"
   data-shoppable-videos
   data-feed-url="/apps/shoppable-videos"
-  data-empty-text="{{ 'blocks.shoppable_videos.empty' | t | escape }}"
+  data-event-url="/apps/shoppable-videos/events"
+  {% if product %}
+    data-product-id="gid://shopify/Product/{{ product.id }}"
+    data-empty-text="{{ 'blocks.shoppable_videos.product_empty' | t | escape }}"
+    data-close-label="{{ 'blocks.shoppable_videos.close' | t | escape }}"
+    data-play-label="{{ 'blocks.shoppable_videos.play' | t | escape }}"
+    data-pause-label="{{ 'blocks.shoppable_videos.pause' | t | escape }}"
+    data-mute-label="{{ 'blocks.shoppable_videos.mute' | t | escape }}"
+    data-unmute-label="{{ 'blocks.shoppable_videos.unmute' | t | escape }}"
+  {% else %}
+    data-empty-text="{{ 'blocks.shoppable_videos.empty' | t | escape }}"
+  {% endif %}
   data-error-text="{{ 'blocks.shoppable_videos.error' | t | escape }}"
   data-shop-now-text="{{ 'blocks.shoppable_videos.shop_now' | t | escape }}"
   {{ block.shopify_attributes }}
 >
+  {% if product %}
+    <button
+      class="shoppable-videos__close"
+      type="button"
+      data-close
+      aria-label="{{ 'blocks.shoppable_videos.close' | t | escape }}"
+    >
+      <span aria-hidden="true">&times;</span>
+    </button>
+  {% endif %}
   <h2>{{ block.settings.heading | escape }}</h2>
   <p data-status role="status" aria-live="polite">
     {{ 'blocks.shoppable_videos.loading' | t }}

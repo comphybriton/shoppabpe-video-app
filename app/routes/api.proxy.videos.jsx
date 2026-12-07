@@ -20,6 +20,11 @@ export async function loader({ request }) {
         return new Response("Unauthorized", { status: 401 });
     }
 
+    const productId = new URL(request.url).searchParams.get("productId")?.trim() || null;
+    if (productId && !/^gid:\/\/shopify\/Product\/\d+$/.test(productId)) {
+        return Response.json({ error: "Invalid product ID." }, { status: 400 });
+    }
+
     const shop = await prisma.shop.findUnique({
         where: { shopDomain: session.shop },
         select: { id: true },
@@ -30,7 +35,11 @@ export async function loader({ request }) {
     }
 
     const videos = await prisma.video.findMany({
-        where: { shopId: shop.id, status: "READY" },
+        where: {
+            shopId: shop.id,
+            status: "READY",
+            ...(productId ? { products: { some: { productId } } } : {}),
+        },
         orderBy: { createdAt: "desc" },
         take: 10,
         select: {
@@ -39,6 +48,7 @@ export async function loader({ request }) {
             videoUrl: true,
             thumbnailUrl: true,
             products: {
+                ...(productId ? { where: { productId } } : {}),
                 select: {
                     productId: true,
                     positionX: true,
@@ -82,13 +92,16 @@ export async function loader({ request }) {
             thumbnailUrl: video.thumbnailUrl,
             products: video.products.flatMap((link) => {
                 const product = productById.get(link.productId);
-                const productUrl = `https://${session.shop}/products/${product.handle}`;
-                if (product?.onlineStoreUrl) {
-                    productUrl = product.onlineStoreUrl;
+                if (!product) {
+                    return [];
                 }
+
+                const productUrl =
+                    product.onlineStoreUrl ?? `https://${session.shop}/products/${product.handle}`;
 
                 return [
                     {
+                        productId: product.id,
                         title: product.title,
                         url: productUrl,
                         positionX: link.positionX,

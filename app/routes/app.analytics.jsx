@@ -1,0 +1,187 @@
+import { useLoaderData } from "react-router";
+import prisma from "../db.server";
+import { authenticate } from "../shopify.server";
+
+const EMPTY_METRICS = {
+  impressions: 0,
+  views: 0,
+  clicks: 0,
+  clickThroughRate: 0,
+};
+
+/**
+ * @typedef {object} VideoMetrics
+ * @property {string} id
+ * @property {string} title
+ * @property {number} impressions
+ * @property {number} views
+ * @property {number} clicks
+ * @property {number} clickThroughRate
+ */
+
+export async function loader({ request }) {
+  const { session } = await authenticate.admin(request);
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+  const shop = await prisma.shop.findUnique({
+    where: { shopDomain: session.shop },
+    select: { id: true },
+  });
+
+  if (!shop) {
+    return {
+      since: since.toISOString(),
+      metrics: EMPTY_METRICS,
+      videos: [],
+    };
+  }
+
+  const videos = await prisma.video.findMany({
+    where: { shopId: shop.id },
+    select: { id: true, title: true },
+  });
+  const videoIds = videos.map((video) => video.id);
+
+  if (!videoIds.length) {
+    return {
+      since: since.toISOString(),
+      metrics: EMPTY_METRICS,
+      videos: [],
+    };
+  }
+
+  const eventGroups = await prisma.videoEvent.groupBy({
+    by: ["videoId", "type"],
+    where: {
+      videoId: { in: videoIds },
+      createdAt: { gte: since },
+    },
+    _count: { _all: true },
+  });
+
+  /** @type {Map<string, VideoMetrics>} */
+  const videoMetrics = new Map(
+    videos.map((video) => [
+      video.id,
+      { id: video.id, title: video.title, ...EMPTY_METRICS },
+    ]),
+  );
+
+  for (const group of eventGroups) {
+    const count = group._count._all;
+    const video = videoMetrics.get(group.videoId);
+    if (!video) continue;
+
+    if (group.type === "IMPRESSION") video.impressions = count;
+    if (group.type === "VIEW") video.views = count;
+    if (group.type === "CLICK") video.clicks = count;
+  }
+
+  const rows = [...videoMetrics.values()];
+  const impressions = rows.reduce((total, video) => total + video.impressions, 0);
+  const views = rows.reduce((total, video) => total + video.views, 0);
+  const clicks = rows.reduce((total, video) => total + video.clicks, 0);
+  const rankedVideos = rows
+    .map((video) => ({
+      ...video,
+      clickThroughRate: video.impressions
+        ? Math.round((video.clicks / video.impressions) * 1000) / 10
+        : 0,
+    }))
+    .sort((a, b) => b.views - a.views || b.clicks - a.clicks)
+    .slice(0, 10);
+
+  return {
+    since: since.toISOString(),
+    metrics: {
+      impressions,
+      views,
+      clicks,
+      clickThroughRate: impressions
+        ? Math.round((clicks / impressions) * 1000) / 10
+        : 0,
+    },
+    videos: rankedVideos,
+  };
+}
+
+export default function AnalyticsPage() {
+  /** @type {Awaited<ReturnType<typeof loader>>} */
+  const { since, metrics, videos } = useLoaderData();
+  const periodStart = new Date(since).toLocaleDateString();
+
+  return (
+    <s-page heading="Analytics" inlineSize="large">
+      <s-section heading="Video performance">
+        <s-paragraph tone="neutral" color="subdued">
+          Last 30 days, since {periodStart}
+        </s-paragraph>
+        <s-grid gridTemplateColumns="repeat(2, minmax(0, 1fr))" gap="base">
+          <s-box padding="base" border="base" borderRadius="base">
+            <s-stack direction="block" gap="base">
+              <s-text>Impressions</s-text>
+              <s-heading>{metrics.impressions.toLocaleString()}</s-heading>
+            </s-stack>
+          </s-box>
+          <s-box padding="base" border="base" borderRadius="base">
+            <s-stack direction="block" gap="base">
+              <s-text>Video views</s-text>
+              <s-heading>{metrics.views.toLocaleString()}</s-heading>
+            </s-stack>
+          </s-box>
+          <s-box padding="base" border="base" borderRadius="base">
+            <s-stack direction="block" gap="base">
+              <s-text>Product clicks</s-text>
+              <s-heading>{metrics.clicks.toLocaleString()}</s-heading>
+            </s-stack>
+          </s-box>
+          <s-box padding="base" border="base" borderRadius="base">
+            <s-stack direction="block" gap="base">
+              <s-text>Click-through rate</s-text>
+              <s-heading>{metrics.clickThroughRate}%</s-heading>
+            </s-stack>
+          </s-box>
+        </s-grid>
+      </s-section>
+
+      <s-section heading="Top videos">
+        {videos.length === 0 ? (
+          <s-box
+            background="subdued"
+            border="base"
+            borderRadius="base"
+            padding="base"
+          >
+            <s-paragraph>
+              No video activity yet. Storefront analytics are recorded after a
+              video is visible, played, or a linked product is clicked.
+            </s-paragraph>
+          </s-box>
+        ) : (
+          <s-table variant="auto">
+            <s-table-header-row>
+              <s-table-header listSlot="primary">Video</s-table-header>
+              <s-table-header listSlot="labeled">Impressions</s-table-header>
+              <s-table-header listSlot="labeled">Views</s-table-header>
+              <s-table-header listSlot="labeled">Product clicks</s-table-header>
+              <s-table-header listSlot="labeled">
+                Click-through rate
+              </s-table-header>
+            </s-table-header-row>
+            <s-table-body>
+              {videos.map((video) => (
+                <s-table-row key={video.id}>
+                  <s-table-cell>{video.title}</s-table-cell>
+                  <s-table-cell>{video.impressions.toLocaleString()}</s-table-cell>
+                  <s-table-cell>{video.views.toLocaleString()}</s-table-cell>
+                  <s-table-cell>{video.clicks.toLocaleString()}</s-table-cell>
+                  <s-table-cell>{video.clickThroughRate}%</s-table-cell>
+                </s-table-row>
+              ))}
+            </s-table-body>
+          </s-table>
+        )}
+      </s-section>
+    </s-page>
+  );
+}

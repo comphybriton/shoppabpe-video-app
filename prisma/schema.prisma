@@ -86,16 +86,23 @@ model VideoProduct {
 }
 
 model VideoEvent {
-  id        String         @id @default(cuid())
-  videoId   String
-  video     Video          @relation(fields: [videoId], references: [id], onDelete: Cascade)
-  type      VideoEventType
-  createdAt DateTime       @default(now())
+  id           String         @id @default(cuid())
+  eventKey     String?        @unique
+  videoId      String
+  video        Video          @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  type         VideoEventType
+  productId    String?
+  orderId      String?
+  revenue      Decimal?       @db.Decimal(12, 2)
+  currencyCode String?
+  createdAt    DateTime       @default(now())
 
-  @@index([videoId, createdAt])
+  @@index([videoId, type, createdAt])
+  @@index([orderId])
 }
 
 enum VideoEventType {
+  IMPRESSION
   VIEW
   CLICK
   ADD_TO_CART

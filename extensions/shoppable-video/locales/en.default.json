@@ -3,8 +3,14 @@
     "shoppable_videos": {
       "loading": "Loading shoppable videos...",
       "empty": "No videos are available yet.",
+      "product_empty": "No shoppable videos are linked to this product yet.",
       "error": "Videos could not be loaded. Please try again.",
-      "shop_now": "Shop now"
+      "shop_now": "Shop now",
+      "close": "Close shoppable video",
+      "play": "Play video",
+      "pause": "Pause video",
+      "mute": "Mute video",
+      "unmute": "Unmute video"
     }
   },
   "ratings": {

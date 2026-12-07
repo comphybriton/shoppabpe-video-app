@@ -1,17 +1,25 @@
+/*
+  Warnings:
+
+  - You are about to drop the column `accessToken` on the `Shop` table. All the data in the column will be lost.
+  - You are about to drop the column `shop` on the `Shop` table. All the data in the column will be lost.
+  - A unique constraint covering the columns `[shopDomain]` on the table `Shop` will be added. If there are existing duplicate values, this will fail.
+  - Added the required column `shopDomain` to the `Shop` table without a default value. This is not possible if the table is not empty.
+
+*/
 -- CreateEnum
 CREATE TYPE "VideoStatus" AS ENUM ('PENDING_UPLOAD', 'READY', 'FAILED');
 
 -- CreateEnum
-CREATE TYPE "VideoEventType" AS ENUM ('VIEW', 'CLICK', 'ADD_TO_CART', 'PURCHASE');
+CREATE TYPE "VideoEventType" AS ENUM ('IMPRESSION', 'VIEW', 'CLICK', 'ADD_TO_CART', 'PURCHASE');
 
--- Backfill the new domain field before making it required.
-ALTER TABLE "Shop" ADD COLUMN "shopDomain" TEXT;
-UPDATE "Shop" SET "shopDomain" = "shop";
-ALTER TABLE "Shop" ALTER COLUMN "shopDomain" SET NOT NULL;
+-- DropIndex
 DROP INDEX "Shop_shop_key";
-CREATE UNIQUE INDEX "Shop_shopDomain_key" ON "Shop"("shopDomain");
+
+-- AlterTable
 ALTER TABLE "Shop" DROP COLUMN "accessToken",
-DROP COLUMN "shop";
+DROP COLUMN "shop",
+ADD COLUMN     "shopDomain" TEXT NOT NULL;
 
 -- CreateTable
 CREATE TABLE "Video" (
@@ -45,8 +53,13 @@ CREATE TABLE "VideoProduct" (
 -- CreateTable
 CREATE TABLE "VideoEvent" (
     "id" TEXT NOT NULL,
+    "eventKey" TEXT,
     "videoId" TEXT NOT NULL,
     "type" "VideoEventType" NOT NULL,
+    "productId" TEXT,
+    "orderId" TEXT,
+    "revenue" DECIMAL(12,2),
+    "currencyCode" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "VideoEvent_pkey" PRIMARY KEY ("id")
@@ -62,7 +75,16 @@ CREATE INDEX "Video_shopId_createdAt_idx" ON "Video"("shopId", "createdAt");
 CREATE UNIQUE INDEX "VideoProduct_videoId_productId_key" ON "VideoProduct"("videoId", "productId");
 
 -- CreateIndex
-CREATE INDEX "VideoEvent_videoId_createdAt_idx" ON "VideoEvent"("videoId", "createdAt");
+CREATE UNIQUE INDEX "VideoEvent_eventKey_key" ON "VideoEvent"("eventKey");
+
+-- CreateIndex
+CREATE INDEX "VideoEvent_videoId_type_createdAt_idx" ON "VideoEvent"("videoId", "type", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "VideoEvent_orderId_idx" ON "VideoEvent"("orderId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Shop_shopDomain_key" ON "Shop"("shopDomain");
 
 -- AddForeignKey
 ALTER TABLE "Video" ADD CONSTRAINT "Video_shopId_fkey" FOREIGN KEY ("shopId") REFERENCES "Shop"("id") ON DELETE CASCADE ON UPDATE CASCADE;

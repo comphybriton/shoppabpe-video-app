@@ -419,21 +419,26 @@ Benefits:
 Track events:
 
 ```txt
-Video Impression
-Video View
-Product Click
-Add To Cart
-Purchase
+IMPRESSION
+VIEW
+CLICK
+ADD_TO_CART
+PURCHASE
 ```
 
-Example:
+The initial analytics implementation records `IMPRESSION` when at least half of a video card is visible, `VIEW` when playback starts, and `CLICK` when a linked product is selected. Events are sent through the authenticated app proxy, deduplicated by event ID, and displayed on the embedded app's Analytics page for the last 30 days. Storefront tracking must respect Shopify's Customer Privacy API.
+
+`ADD_TO_CART` and `PURCHASE` require additional attribution work. Use Shopify customer events/web pixels for cart and checkout signals, and reconcile purchases with verified order webhooks. Do not treat browser-submitted purchase values as authoritative revenue.
+
+Example request:
 
 ```javascript
-POST /api/event
+POST /apps/shoppable-videos/events
 
 {
-  "videoId":"123",
-  "event":"VIEW"
+  "eventId": "e94e10af-63f6-4bab-8474-7021ff1fab19",
+  "videoId": "video-id",
+  "type": "VIEW"
 }
 ```
 
