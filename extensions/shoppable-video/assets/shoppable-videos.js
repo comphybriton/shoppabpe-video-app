@@ -139,6 +139,81 @@ document.addEventListener("visitorConsentCollected", () => {
   }
 });
 
+async function saveVideoAttribution(videoId, productId) {
+  const response = await fetch(
+    `${window.Shopify.routes.root}cart/update.js`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        attributes: {
+          shoppable_video_id: videoId,
+          shoppable_video_product_id: productId,
+        },
+      }),
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(`Could not save video attribution: ${response.status}`);
+  }
+}
+
+function setupProductAttribution() {
+  const productRoot = document.querySelector(
+    ".shoppable-videos--floating[data-product-id]",
+  );
+  if (!productRoot) return;
+
+  const params = new URLSearchParams(window.location.search);
+  const videoId = params.get("shoppable_video_id");
+  const productId = params.get("shoppable_video_product_id");
+  if (!videoId || !productId || productId !== productRoot.dataset.productId) {
+    return;
+  }
+
+  const productNumericId = productId.split("/").pop();
+  const pendingForms = new WeakSet();
+  const resubmittingForms = new WeakSet();
+
+  document.addEventListener(
+    "submit",
+    (event) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement)) return;
+
+      if (resubmittingForms.has(form)) {
+        resubmittingForms.delete(form);
+        return;
+      }
+
+      const actionPath = new URL(form.action, window.location.origin).pathname;
+      if (!/\/cart\/add(?:\.js)?$/.test(actionPath)) return;
+
+      const formProductId = form.querySelector('input[name="product-id"]')?.value;
+      if (formProductId !== productNumericId) return;
+
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (pendingForms.has(form)) return;
+      pendingForms.add(form);
+
+      const submitter = event.submitter;
+      void saveVideoAttribution(videoId, productId)
+        .catch((error) => {
+          console.error("Could not save shoppable-video cart attribution", error);
+        })
+        .finally(() => {
+          pendingForms.delete(form);
+          resubmittingForms.add(form);
+          form.requestSubmit(submitter ?? undefined);
+          queueMicrotask(() => resubmittingForms.delete(form));
+        });
+    },
+    true,
+  );
+}
+
 async function loadVideos(root) {
   const list = root.querySelector("[data-video-list]");
   const status = root.querySelector("[data-status]");
@@ -254,9 +329,35 @@ async function loadVideos(root) {
       for (const product of video.products) {
         const tag = document.createElement("a");
         tag.className = "shoppable-videos__tag";
-        tag.href = product.url;
-        tag.addEventListener("click", () => {
+        const productUrl = new URL(product.url, window.location.origin);
+        productUrl.searchParams.set("shoppable_video_id", video.id);
+        productUrl.searchParams.set(
+          "shoppable_video_product_id",
+          product.productId,
+        );
+        tag.href = productUrl.toString();
+        tag.addEventListener("click", (event) => {
           void trackVideoEvent(root, video.id, "CLICK", product.productId);
+
+          if (
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+          ) {
+            return;
+          }
+
+          event.preventDefault();
+          const destination = tag.href;
+          void saveVideoAttribution(video.id, product.productId)
+            .catch((error) => {
+              console.error("Could not save shoppable-video cart attribution", error);
+            })
+            .finally(() => {
+              window.location.assign(destination);
+            });
         });
 
         const title = document.createElement("span");
@@ -293,3 +394,5 @@ async function loadVideos(root) {
 for (const root of document.querySelectorAll("[data-shoppable-videos]")) {
   void loadVideos(root);
 }
+
+setupProductAttribution();

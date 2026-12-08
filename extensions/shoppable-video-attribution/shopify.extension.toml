@@ -1,0 +1,20 @@
+name = "shoppable-video-attribution"
+type = "web_pixel_extension"
+uid = "7068a8d7-443b-a265-236a-4ca9e77a46612719632a"
+
+runtime_context = "strict"
+
+[settings]
+type = "object"
+
+[settings.fields.accountID]
+name = "Account ID"
+description = "Account ID"
+type = "single_line_text_field"
+validations = [{ name = "min", value = "1" }]
+
+[customer_privacy]
+analytics = true
+marketing = false
+preferences = false
+sale_of_data = "disabled"

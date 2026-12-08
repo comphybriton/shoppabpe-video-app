@@ -6,6 +6,8 @@ const EMPTY_METRICS = {
   impressions: 0,
   views: 0,
   clicks: 0,
+  addToCarts: 0,
+  purchases: 0,
   clickThroughRate: 0,
 };
 
@@ -16,6 +18,8 @@ const EMPTY_METRICS = {
  * @property {number} impressions
  * @property {number} views
  * @property {number} clicks
+ * @property {number} addToCarts
+ * @property {number} purchases
  * @property {number} clickThroughRate
  */
 
@@ -75,12 +79,16 @@ export async function loader({ request }) {
     if (group.type === "IMPRESSION") video.impressions = count;
     if (group.type === "VIEW") video.views = count;
     if (group.type === "CLICK") video.clicks = count;
+    if (group.type === "ADD_TO_CART") video.addToCarts = count;
+    if (group.type === "PURCHASE") video.purchases = count;
   }
 
   const rows = [...videoMetrics.values()];
   const impressions = rows.reduce((total, video) => total + video.impressions, 0);
   const views = rows.reduce((total, video) => total + video.views, 0);
   const clicks = rows.reduce((total, video) => total + video.clicks, 0);
+  const addToCarts = rows.reduce((total, video) => total + video.addToCarts, 0);
+  const purchases = rows.reduce((total, video) => total + video.purchases, 0);
   const rankedVideos = rows
     .map((video) => ({
       ...video,
@@ -97,6 +105,8 @@ export async function loader({ request }) {
       impressions,
       views,
       clicks,
+      addToCarts,
+      purchases,
       clickThroughRate: impressions
         ? Math.round((clicks / impressions) * 1000) / 10
         : 0,
@@ -141,6 +151,18 @@ export default function AnalyticsPage() {
               <s-heading>{metrics.clickThroughRate}%</s-heading>
             </s-stack>
           </s-box>
+          <s-box padding="base" border="base" borderRadius="base">
+            <s-stack direction="block" gap="base">
+              <s-text>Add to carts</s-text>
+              <s-heading>{metrics.addToCarts.toLocaleString()}</s-heading>
+            </s-stack>
+          </s-box>
+          <s-box padding="base" border="base" borderRadius="base">
+            <s-stack direction="block" gap="base">
+              <s-text>Purchases</s-text>
+              <s-heading>{metrics.purchases.toLocaleString()}</s-heading>
+            </s-stack>
+          </s-box>
         </s-grid>
       </s-section>
 
@@ -153,8 +175,8 @@ export default function AnalyticsPage() {
             padding="base"
           >
             <s-paragraph>
-              No video activity yet. Storefront analytics are recorded after a
-              video is visible, played, or a linked product is clicked.
+              No video activity yet. Analytics are recorded after a video is
+              visible, played, or interacted with through a linked product.
             </s-paragraph>
           </s-box>
         ) : (
@@ -164,6 +186,8 @@ export default function AnalyticsPage() {
               <s-table-header listSlot="labeled">Impressions</s-table-header>
               <s-table-header listSlot="labeled">Views</s-table-header>
               <s-table-header listSlot="labeled">Product clicks</s-table-header>
+              <s-table-header listSlot="labeled">Add to carts</s-table-header>
+              <s-table-header listSlot="labeled">Purchases</s-table-header>
               <s-table-header listSlot="labeled">
                 Click-through rate
               </s-table-header>
@@ -175,6 +199,8 @@ export default function AnalyticsPage() {
                   <s-table-cell>{video.impressions.toLocaleString()}</s-table-cell>
                   <s-table-cell>{video.views.toLocaleString()}</s-table-cell>
                   <s-table-cell>{video.clicks.toLocaleString()}</s-table-cell>
+                  <s-table-cell>{video.addToCarts.toLocaleString()}</s-table-cell>
+                  <s-table-cell>{video.purchases.toLocaleString()}</s-table-cell>
                   <s-table-cell>{video.clickThroughRate}%</s-table-cell>
                 </s-table-row>
               ))}

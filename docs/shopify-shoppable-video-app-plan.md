@@ -428,7 +428,7 @@ PURCHASE
 
 The initial analytics implementation records `IMPRESSION` when at least half of a video card is visible, `VIEW` when playback starts, and `CLICK` when a linked product is selected. Events are sent through the authenticated app proxy, deduplicated by event ID, and displayed on the embedded app's Analytics page for the last 30 days. Storefront tracking must respect Shopify's Customer Privacy API.
 
-`ADD_TO_CART` and `PURCHASE` require additional attribution work. Use Shopify customer events/web pixels for cart and checkout signals, and reconcile purchases with verified order webhooks. Do not treat browser-submitted purchase values as authoritative revenue.
+`ADD_TO_CART` and `PURCHASE` use separate collection paths. The Web Pixel records add-to-cart events only when the product page URL carries the video attribution parameters and the product is linked to that video. Paid orders are recorded from the authenticated `orders/paid` webhook after matching the order's `note_attributes`, order line item, shop, video, and linked product. Webhook event keys make retries idempotent. Do not treat browser-submitted purchase values as authoritative revenue.
 
 Example request:
 
@@ -446,27 +446,34 @@ POST /apps/shoppable-videos/events
 
 # Purchase Attribution
 
+The storefront product CTA writes `shoppable_video_id` and `shoppable_video_product_id` to cart attributes before navigating to the product URL, which also carries those values as query parameters for the Web Pixel. On that product page, the extension also saves the same attributes before allowing the standard product form to add the matching product to cart. The pixel posts consented `product_added_to_cart` events to `/api/pixel/events`; the server validates that the video belongs to the submitted shop and is linked to the product.
+
+These are cart-level attributes (not line item properties or the order's Notes field). The order webhook reads Shopify's `note_attributes` array and matches the attributed product against `line_items`. It writes one `PURCHASE` event per order and attributed video using a deterministic event key. Revenue is the matching product's line subtotal after line discounts, excluding shipping and tax. Browser-reported purchases are not accepted.
+
 Webhook:
 
 ```txt
-orders/create
+orders/paid
 ```
 
-Match:
+Attribution caveats:
 
 ```txt
-customer
-session
-video
+The video query parameters are present on the direct product-page visit from a video CTA.
+The standard Add to cart form can persist those attributes only when the current product matches the video CTA product.
+Direct product visits without video query parameters and accelerated Buy it now checkout are not covered by this form handler.
+The Web Pixel won't attribute later add-to-cart events after navigation removes those parameters.
+Purchase attribution continues through cart attributes and the paid-order webhook.
 ```
 
-Metrics:
+Metrics available from recorded events:
 
 ```txt
-Revenue Generated
-Conversion Rate
-Top Performing Videos
+Add-to-cart event count
+Paid purchase count
 ```
+
+The paid-order handler also stores the attributed product subtotal and currency on each purchase event. The current dashboard does not yet aggregate or display revenue across currencies.
 
 ---
 

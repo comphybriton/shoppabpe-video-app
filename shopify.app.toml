@@ -7,7 +7,7 @@ embedded = true
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "read_products,write_products,write_metaobjects,write_metaobject_definitions,write_app_proxy"
+scopes = "read_products,write_products,write_metaobjects,write_metaobject_definitions,write_app_proxy,write_pixels,read_customer_events,read_orders"
 
 [product.metafields.app.demo_info]
 type = "single_line_text_field"
@@ -48,6 +48,11 @@ topics = ["app/uninstalled"]
 [[webhooks.subscriptions]]
 uri = "https://shoppabpe-video-app.vercel.app/webhooks/app/scopes_update"
 topics = ["app/scopes_update"]
+
+# orders/paid subscription to shopify.app.toml pointing to a route such as /webhooks/orders/paid
+[[webhooks.subscriptions]]
+uri = "https://shoppabpe-video-app.vercel.app/webhooks/orders/paid"
+topics = ["orders/paid"]
 
 [events]
 api_version = "2026-10"
