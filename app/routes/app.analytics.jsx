@@ -1,6 +1,23 @@
-import { useLoaderData } from "react-router";
+import { useFetcher, useLoaderData } from "react-router";
 import prisma from "../db.server";
 import { authenticate } from "../shopify.server";
+import { getWebPixelStatus } from "../utils/web-pixel-status.server.js";
+
+const WEB_PIXEL_CREATE_MUTATION = `#graphql
+  mutation CreateShoppableVideoPixel($webPixel: WebPixelInput!) {
+    webPixelCreate(webPixel: $webPixel) {
+      userErrors {
+        field
+        message
+        code
+      }
+      webPixel {
+        id
+        settings
+      }
+    }
+  }
+`;
 
 const EMPTY_METRICS = {
   impressions: 0,
@@ -24,8 +41,9 @@ const EMPTY_METRICS = {
  */
 
 export async function loader({ request }) {
-  const { session } = await authenticate.admin(request);
+  const { admin, session } = await authenticate.admin(request);
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const pixelStatus = await getWebPixelStatus(admin);
 
   const shop = await prisma.shop.findUnique({
     where: { shopDomain: session.shop },
@@ -37,6 +55,7 @@ export async function loader({ request }) {
       since: since.toISOString(),
       metrics: EMPTY_METRICS,
       videos: [],
+      ...pixelStatus,
     };
   }
 
@@ -51,6 +70,7 @@ export async function loader({ request }) {
       since: since.toISOString(),
       metrics: EMPTY_METRICS,
       videos: [],
+      ...pixelStatus,
     };
   }
 
@@ -112,16 +132,106 @@ export async function loader({ request }) {
         : 0,
     },
     videos: rankedVideos,
+    ...pixelStatus,
   };
+}
+
+export async function action({ request }) {
+  if (request.method !== "POST") {
+    return Response.json({ error: "Method not allowed." }, { status: 405 });
+  }
+
+  const { admin, session } = await authenticate.admin(request);
+  const formData = await request.formData();
+  if (formData.get("intent") !== "activate-pixel") {
+    return Response.json({ error: "Invalid activation request." }, { status: 400 });
+  }
+
+  const currentPixel = await getWebPixelStatus(admin);
+  if (currentPixel.error) {
+    return Response.json({ error: currentPixel.error }, { status: 403 });
+  }
+  if (currentPixel.active) {
+    return { pixelActive: true };
+  }
+
+  const response = await admin.graphql(WEB_PIXEL_CREATE_MUTATION, {
+    variables: {
+      webPixel: {
+        settings: { accountID: session.shop },
+      },
+    },
+  });
+  const result = await response.json();
+  if (result.errors?.length) {
+    return Response.json(
+      { error: result.errors.map(({ message }) => message).join(" ") },
+      { status: 403 },
+    );
+  }
+
+  const creation = result.data?.webPixelCreate;
+  if (creation?.userErrors?.length) {
+    return Response.json(
+      { error: creation.userErrors.map(({ message }) => message).join(" ") },
+      { status: 400 },
+    );
+  }
+  if (!creation?.webPixel?.id) {
+    return Response.json(
+      { error: "Shopify did not return a created web pixel." },
+      { status: 502 },
+    );
+  }
+
+  return { pixelActive: true };
 }
 
 export default function AnalyticsPage() {
   /** @type {Awaited<ReturnType<typeof loader>>} */
-  const { since, metrics, videos } = useLoaderData();
+  const { since, metrics, videos, active, error: pixelStatusError } = useLoaderData();
+  const pixelFetcher = useFetcher();
+  const pixelActive = pixelFetcher.data?.pixelActive ?? active;
+  const pixelActivationError = pixelFetcher.data?.error;
   const periodStart = new Date(since).toLocaleDateString();
 
   return (
     <s-page heading="Analytics" inlineSize="large">
+      <s-section heading="Add-to-cart tracking">
+        {pixelStatusError ? (
+          <p role="alert">
+            Could not check the app pixel status: {pixelStatusError} Confirm that
+            `read_pixels` is granted and reinstall or reauthorize the app.
+          </p>
+        ) : pixelActive ? (
+          <s-paragraph>
+            The app pixel is connected. Add-to-cart tracking still requires
+            analytics consent and a visit through a linked video product CTA.
+          </s-paragraph>
+        ) : (
+          <>
+            <s-paragraph>
+              Connect the app pixel to collect add-to-cart events from linked
+              video product pages.
+            </s-paragraph>
+            <pixelFetcher.Form method="post">
+              <input type="hidden" name="intent" value="activate-pixel" />
+              <s-button
+                type="submit"
+                variant="primary"
+                disabled={pixelFetcher.state !== "idle"}
+              >
+                {pixelFetcher.state !== "idle"
+                  ? "Connecting…"
+                  : "Connect app pixel"}
+              </s-button>
+            </pixelFetcher.Form>
+          </>
+        )}
+        {pixelActivationError && (
+          <p role="alert">{pixelActivationError}</p>
+        )}
+      </s-section>
       <s-section heading="Video performance">
         <s-paragraph tone="neutral" color="subdued">
           Last 30 days, since {periodStart}

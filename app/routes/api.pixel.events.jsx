@@ -18,9 +18,21 @@ function jsonResponse(data, status) {
   return Response.json(data, { status, headers: corsHeaders() });
 }
 
+function optionsResponse() {
+  return new Response(null, { status: 204, headers: corsHeaders() });
+}
+
+export async function loader({ request }) {
+  if (request.method === "OPTIONS") {
+    return optionsResponse();
+  }
+
+  return jsonResponse({ error: "Method not allowed." }, 405);
+}
+
 export async function action({ request }) {
   if (request.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: corsHeaders() });
+    return optionsResponse();
   }
 
   if (request.method !== "POST") {
@@ -98,7 +110,10 @@ export async function action({ request }) {
   });
 
   if (!video) {
-    return new Response(null, { status: 204, headers: corsHeaders() });
+    return jsonResponse(
+      { error: "Video attribution could not be validated." },
+      422,
+    );
   }
 
   await prisma.videoEvent.createMany({

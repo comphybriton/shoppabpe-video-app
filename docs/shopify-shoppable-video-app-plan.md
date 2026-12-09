@@ -448,6 +448,8 @@ POST /apps/shoppable-videos/events
 
 The storefront product CTA writes `shoppable_video_id` and `shoppable_video_product_id` to cart attributes before navigating to the product URL, which also carries those values as query parameters for the Web Pixel. On that product page, the extension also saves the same attributes before allowing the standard product form to add the matching product to cart. The pixel posts consented `product_added_to_cart` events to `/api/pixel/events`; the server validates that the video belongs to the submitted shop and is linked to the product.
 
+The app pixel must be connected once per store from the Analytics page. This uses Shopify's `webPixelCreate` mutation; the app requires `read_pixels`, `write_pixels`, and `read_customer_events` scopes. Merchants must grant newly requested scopes by reauthorizing the app.
+
 These are cart-level attributes (not line item properties or the order's Notes field). The order webhook reads Shopify's `note_attributes` array and matches the attributed product against `line_items`. It writes one `PURCHASE` event per order and attributed video using a deterministic event key. Revenue is the matching product's line subtotal after line discounts, excluding shipping and tax. Browser-reported purchases are not accepted.
 
 Webhook:
